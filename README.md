@@ -47,6 +47,8 @@ Aplicação web para **padronizar planilhas** (XLS, XLSX e CSV) direto no navega
 - **Renomear coluna direto no cabeçalho** (duplo clique ou menu), com validação de nome vazio/repetido.
 - **Apagar coluna** com um clique.
 - Operações de padronização por coluna: primeiro nome, nome + sobrenome, CPF com/sem pontuação, telefone (Meta/WhatsApp, só DDD + número, com parênteses) e **união de colunas** (concatenação sem espaço).
+- **Ajustes de caixa do texto** por coluna: tudo em MAIÚSCULO, tudo em minúsculo ou só as iniciais maiúsculas.
+- **Remover linhas vazias**: apaga apenas as linhas em que nenhuma célula tem conteúdo; se qualquer célula tiver dado, a linha é mantida. A ação entra no histórico de desfazer.
 - **Desfazer** alterações (até 30 passos) pelo botão ou `Ctrl+Z`.
 - **Controle de erros de padronização**: valores inválidos não aparecem na prévia, ficam vazios no arquivo principal e são registrados (linha, coluna, valor original, operação e motivo) na aba **Erros** do download.
 - Exportação em **CSV, XLSX, XLS e ODS**; quando existem erros, o CSV é automaticamente convertido para XLSX (CSV não suporta múltiplas abas).
@@ -150,8 +152,9 @@ PORT=3001
    - `lixeira` → apaga a coluna;
    - `sliders` → abre o menu de operações da coluna;
    - duplo clique no nome → renomeia no próprio cabeçalho.
-4. **Desfaça se necessário** — botão *Desfazer* ou `Ctrl+Z` (um passo por vez).
-5. **Exporte** — escolha o formato no rodapé da prévia e clique em *Baixar tabela padronizada*.
+4. **Remova linhas vazias (opcional)** — use *Remover linhas vazias* no topo da prévia. Só saem as linhas em que **todas** as células estão vazias; se qualquer célula tiver dado, a linha permanece.
+5. **Desfaça se necessário** — botão *Desfazer* ou `Ctrl+Z` (um passo por vez).
+6. **Exporte** — escolha o formato no rodapé da prévia e clique em *Baixar tabela padronizada*.
 
 A paginação afeta **apenas a visualização**: as operações são aplicadas em **todas as linhas** da aba selecionada.
 
@@ -164,6 +167,9 @@ As transformações ficam em `src/public/js/utils.js` e são aplicadas a todos o
 | Grupo | Operação | Resultado |
 | --- | --- | --- |
 | Coluna | Renomear coluna | Edita o nome no próprio cabeçalho (Enter salva, Esc cancela) |
+| Texto | Texto em maiúsculo | `Ana Souza` → `ANA SOUZA` |
+| Texto | Texto em minúsculo | `Ana Souza` → `ana souza` |
+| Texto | Só as iniciais maiúsculas | `ana souza` → `Ana Souza` (primeira letra de cada palavra em maiúscula, o resto em minúscula) |
 | Nome | Só o primeiro nome | `Ana Souza Lima` → `Ana` |
 | Nome | Nome e sobrenome | `Ana Souza Lima` → `Ana Souza` (ignora `de`, `da`, `do`, `das`, `dos`, `e`) |
 | CPF | CPF com pontos | `12345678901` → `123.456.789-01` |
@@ -176,6 +182,7 @@ As transformações ficam em `src/public/js/utils.js` e são aplicadas a todos o
 ### Regras de validação
 
 - **Célula vazia não é erro:** permanece vazia.
+- **Maiúsculas/minúsculas:** afetam apenas valores de texto; números, datas e booleanos continuam como estão.
 - **CPF:** precisa ter exatamente 11 dígitos após remover a pontuação.
 - **Telefone:** após a limpeza precisa ter exatamente 10 dígitos (DDD + número). Números com DDI `55` e/ou o `9` extra são normalizados antes da checagem.
 - Valores inválidos geram um `ErroPadronizacao` (classe em `utils.js`) que alimenta a aba **Erros** do arquivo exportado.

@@ -1,7 +1,9 @@
 import {formatar_tamanho, pegar_primeiro_nome, 
         pegar_primeiro_e_segundo_nome, limpar_cpf, formatar_cpf,
         limpar_telefone, formatar_telefone_padrao_meta,
-        adicionar_parenteses, formatar_data, concatenar_valores} from "./utils.js"
+        adicionar_parenteses, formatar_data, concatenar_valores,
+        texto_maiusculo, texto_minusculo, texto_iniciais_maiusculas,
+        linha_vazia} from "./utils.js"
 const { createApp, markRaw } = Vue;
 
 createApp({
@@ -48,6 +50,7 @@ createApp({
             erro_renomear: "",
             operacoes_colunas: {
                 "Coluna": ["renomear"],
+                "Texto": ["texto_maiusculo", "texto_minusculo", "texto_iniciais_maiusculas"],
                 "Nome": ["primeiro_nome", "nome_e_sobrenome"],
                 "CPF": ["cpf_com_ponto", "cpf_sem_ponto"],
                 "Telefone": ["telefone_padrao_meta", "limpa_telefone", "adiciona_parenteses"],
@@ -57,6 +60,9 @@ createApp({
             // Nomes exibidos no menu da coluna (também usados no histórico)
             rotulos_operacoes: {
                 "renomear": "Renomear coluna",
+                "texto_maiusculo": "Texto em maiúsculo",
+                "texto_minusculo": "Texto em minúsculo",
+                "texto_iniciais_maiusculas": "Só as iniciais maiúsculas",
                 "primeiro_nome": "Só o primeiro nome",
                 "nome_e_sobrenome": "Nome e sobrenome",
                 "cpf_com_ponto": "CPF com pontos",
@@ -70,6 +76,9 @@ createApp({
             // Texto de apoio mostrado embaixo do nome no menu da coluna
             dicas_operacoes: {
                 "renomear": "Edita o nome no próprio cabeçalho",
+                "texto_maiusculo": "\"Ana Souza\" vira \"ANA SOUZA\"",
+                "texto_minusculo": "\"Ana Souza\" vira \"ana souza\"",
+                "texto_iniciais_maiusculas": "\"ana souza\" vira \"Ana Souza\"",
                 "primeiro_nome": "\"Ana Souza Lima\" vira \"Ana\"",
                 "nome_e_sobrenome": "\"Ana Souza Lima\" vira \"Ana Souza\"",
                 "cpf_com_ponto": "000.000.000-00",
@@ -158,6 +167,15 @@ createApp({
 
         total_erros() {
             return this.erros.length;
+        },
+
+        // Linhas em que nenhuma coluna tem conteúdo (podem ser removidas)
+        total_linhas_vazias() {
+            return this.dados_completos.filter(linha => linha_vazia(linha, this.colunas_tabela)).length;
+        },
+
+        tem_linhas_vazias() {
+            return this.total_linhas_vazias > 0;
         },
 
         // Células com valor não padronizado, no formato "linha|coluna"
@@ -449,6 +467,9 @@ createApp({
             }
 
             const transformacoes = {
+                texto_maiusculo: texto_maiusculo,
+                texto_minusculo: texto_minusculo,
+                texto_iniciais_maiusculas: texto_iniciais_maiusculas,
                 primeiro_nome: pegar_primeiro_nome,
                 nome_e_sobrenome: pegar_primeiro_e_segundo_nome,
                 cpf_sem_ponto: limpar_cpf,
@@ -614,6 +635,53 @@ createApp({
                 delete nova_linha[coluna];
                 return nova_linha;
             });
+        },
+
+        // Remove as linhas em que todas as células estão vazias. Basta uma
+        // célula com conteúdo (inclusive valor que falhou na padronização,
+        // que continua guardado na linha) para a linha permanecer.
+        remover_linhas_vazias() {
+            const mantidas = [];
+
+            // Linha antiga (1 = primeira) → linha nova, usada para renumerar
+            // as ocorrências da aba "Erros"
+            const mapa_linhas = new Map();
+
+            this.dados_completos.forEach((linha, indice) => {
+                if (linha_vazia(linha, this.colunas_tabela)) return;
+
+                mapa_linhas.set(indice + 1, mantidas.length + 1);
+                mantidas.push(linha);
+            });
+
+            const removidas = this.dados_completos.length - mantidas.length;
+
+            if (removidas === 0) return false;
+
+            const quantidade = `${removidas} ${removidas === 1 ? "linha" : "linhas"}`;
+
+            this.registrar_alteracao(`Remover linhas vazias · ${quantidade}`);
+
+            this.dados_completos = mantidas;
+
+            // Os erros seguem a nova numeração das linhas; os erros de linhas
+            // removidas deixam de existir
+            this.erros = this.erros.reduce((lista, erro) => {
+                const nova_linha = mapa_linhas.get(erro.linha);
+
+                if (nova_linha !== undefined) lista.push({ ...erro, linha: nova_linha });
+
+                return lista;
+            }, []);
+
+            this.fechar_menu_coluna();
+            this.cancelar_renomear_coluna();
+
+            if (this.pagina_atual > this.total_paginas) {
+                this.pagina_atual = this.total_paginas;
+            }
+
+            return true;
         },
 
         // Abre o seletor da segunda coluna que será concatenada com a atual

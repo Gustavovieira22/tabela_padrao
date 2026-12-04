@@ -195,8 +195,9 @@
                             <strong>Trate as colunas</strong>
                             <span>
                                 No cabeçalho da tabela, use a engrenagem para
-                                renomear, limpar CPF, padronizar telefones ou
-                                unir duas colunas em uma só.
+                                renomear, ajustar maiúsculas/minúsculas, limpar
+                                CPF, padronizar telefones ou unir duas colunas
+                                em uma só.
                             </span>
                         </div>
                     </li>
@@ -227,6 +228,15 @@
                 </div>
 
                 <div class="note">
+                    <i class="bi bi-eraser"></i>
+                    <span>
+                        Linhas em que todas as células estão vazias podem ser
+                        removidas no topo da prévia. Se qualquer célula tiver
+                        dado, a linha é mantida.
+                    </span>
+                </div>
+
+                <div class="note">
                     <i class="bi bi-arrow-counterclockwise"></i>
                     <span>
                         Errou um ajuste? Use Desfazer (ou Ctrl+Z) para voltar
@@ -238,7 +248,7 @@
         </div>
 
         <!-- Prévia da tabela -->
-        <section v-if="dados_tabela.length > 0" class="panel preview-panel">
+        <section v-if="dados_tabela.length > 0 || colunas_tabela.length > 0" class="panel preview-panel">
 
             <header class="preview-panel__head">
                 <h2 class="preview-panel__title">
@@ -268,6 +278,16 @@
                         </span>
 
                         <span
+                            v-if="tem_linhas_vazias"
+                            class="stat stat--muted"
+                            title="Linhas em que todas as células estão vazias"
+                        >
+                            <i class="bi bi-eraser"></i>
+                            {{ total_linhas_vazias }}
+                            {{ total_linhas_vazias === 1 ? 'linha vazia' : 'linhas vazias' }}
+                        </span>
+
+                        <span
                             v-if="total_erros > 0"
                             class="stat stat--alerta"
                             title="Valores que não puderam ser padronizados. Eles saem da tabela e são listados na aba Erros do arquivo baixado, com o valor original."
@@ -277,6 +297,19 @@
                             {{ total_erros === 1 ? 'valor não padronizado' : 'valores não padronizados' }}
                         </span>
                     </div>
+
+                    <button
+                        type="button"
+                        class="btn-ghost btn-remover-vazias"
+                        :disabled="!tem_linhas_vazias"
+                        :title="tem_linhas_vazias
+                            ? 'Remove as linhas em que todas as células estão vazias'
+                            : 'Nenhuma linha vazia encontrada'"
+                        @click="remover_linhas_vazias"
+                    >
+                        <i class="bi bi-eraser"></i>
+                        Remover linhas vazias
+                    </button>
 
                     <button
                         type="button"
@@ -375,6 +408,19 @@
                         </thead>
 
                         <tbody>
+                            <tr v-if="dados_tabela.length === 0">
+                                <td
+                                    class="data-table__empty"
+                                    :colspan="colunas_tabela.length || 1"
+                                >
+                                    <i class="bi bi-inbox"></i>
+                                    <span>
+                                        Nenhuma linha para exibir. Use Desfazer
+                                        (Ctrl+Z) para recuperar as linhas removidas.
+                                    </span>
+                                </td>
+                            </tr>
+
                             <tr
                                 v-for="(linha, index) in dados_tabela"
                                 :key="index"
@@ -489,6 +535,10 @@
                     <button
                         type="button"
                         class="btn-brand btn-brand--success"
+                        :disabled="total_linhas === 0"
+                        :title="total_linhas === 0
+                            ? 'Nenhuma linha para exportar'
+                            : 'Baixar a tabela padronizada'"
                         @click="baixar_tabela_padronizada"
                     >
                         <i class="bi bi-download"></i>

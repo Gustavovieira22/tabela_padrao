@@ -701,20 +701,23 @@ body.app-body {
     white-space: nowrap;
 }
 
-/* Desfazer a última alteração */
+/* Ações rápidas da prévia (desfazer e remover linhas vazias) */
 
-.btn-undo {
+.btn-undo,
+.btn-remover-vazias {
     gap: 6px;
     padding: 6px 12px;
     font-size: 12px;
     color: var(--ink-500);
 }
 
-.btn-undo i {
+.btn-undo i,
+.btn-remover-vazias i {
     font-size: 13px;
 }
 
-.btn-undo:hover:not(:disabled) {
+.btn-undo:hover:not(:disabled),
+.btn-remover-vazias:hover:not(:disabled) {
     border-color: var(--brand-100);
     background: var(--brand-50);
     color: var(--brand-700);
@@ -994,6 +997,21 @@ body.app-body {
 
 .data-table td:empty::after {
     content: "—";
+    color: var(--ink-400);
+}
+
+/* Prévia sem nenhuma linha (por exemplo, depois de remover as vazias) */
+.data-table tbody td.data-table__empty {
+    max-width: none;
+    padding: 26px 20px;
+    color: var(--ink-500);
+    white-space: normal;
+    text-align: center;
+}
+
+.data-table tbody td.data-table__empty i {
+    margin-right: 6px;
+    font-size: 16px;
     color: var(--ink-400);
 }
 

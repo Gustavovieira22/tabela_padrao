@@ -62,6 +62,33 @@ export function pegar_primeiro_e_segundo_nome(nome_completo) {
     return segundo ? `${primeiro} ${segundo}` : primeiro;
 }
 
+// --------------------------------------------------------------------------
+// Ajustes de caixa do texto.
+// Só valores de texto são convertidos: números, datas e booleanos continuam
+// como estão. Célula vazia continua vazia.
+// --------------------------------------------------------------------------
+
+export function texto_maiusculo(valor) {
+    if (typeof valor !== "string") return valor === null || valor === undefined ? "" : valor;
+
+    return valor.toUpperCase();
+}
+
+export function texto_minusculo(valor) {
+    if (typeof valor !== "string") return valor === null || valor === undefined ? "" : valor;
+
+    return valor.toLowerCase();
+}
+
+// Inicial de cada palavra em maiúscula e o restante em minúscula
+export function texto_iniciais_maiusculas(valor) {
+    if (typeof valor !== "string") return valor === null || valor === undefined ? "" : valor;
+
+    return valor
+        .toLowerCase()
+        .replace(/(^|\s)(\S)/g, (trecho, separador, letra) => separador + letra.toUpperCase());
+}
+
 export function formatar_cpf(cpf) {
     if (valor_vazio(cpf)) return "";
 
@@ -169,4 +196,13 @@ export function formatar_data(valor) {
     const minutos = String(data.getMinutes()).padStart(2, '0');
 
     return `${dia}/${mes}/${ano} ${horas}:${minutos}`;
+}
+
+// Linha vazia: nenhuma das colunas da tabela tem conteúdo.
+// Basta uma célula preenchida (inclusive com 0) para a linha não ser vazia.
+// Sem colunas não existe linha vazia a remover.
+export function linha_vazia(linha, colunas) {
+    if (!linha || !colunas || colunas.length === 0) return false;
+
+    return colunas.every(coluna => valor_vazio(linha[coluna]));
 }
